@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factura Térmica - Estación de Servicio San Gregorio S.A.S.</title>
+    <!-- Tailwind CSS para interfaz de usuario -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para iconografía moderna -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Fuentes tipográficas: Space Mono (monoespaciada negrita estilo térmico) e Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Estilo monoespaciado negrita realista de ticketera de servicio */
+        .font-thermal {
+            font-family: 'Space Mono', 'Courier Prime', Courier, monospace;
+            font-weight: 700;
+            font-size: 11.5px;
+            line-height: 1.35;
+            letter-spacing: -0.3px;
+            color: #000000;
+        }
+
+        /* Papel térmico con textura y sombras de colilla física */
+        .thermal-ticket {
+            background-color: #fbfbf9;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.1);
+            position: relative;
+            filter: drop-shadow(0px 8px 12px rgba(0,0,0,0.15));
+        }
+
+        /* Borde superior e inferior tipo zig-zag rasgado de papel térmico */
+        .thermal-ticket::before {
+            content: "";
+            display: block;
+            position: absolute;
+            top: -6px;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(-45deg, transparent 4px, #fbfbf9 4px), 
+                        linear-gradient(45deg, transparent 4px, #fbfbf9 4px);
+            background-size: 8px 12px;
+        }
+
+        .thermal-ticket::after {
+            content: "";
+            display: block;
+            position: absolute;
+            bottom: -6px;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: linear-gradient(-45deg, transparent 4px, #fbfbf9 4px), 
+                        linear-gradient(45deg, transparent 4px, #fbfbf9 4px);
+            background-size: 8px 12px;
+        }
+
+        /* Estilos estrictos para impresión en papel o PDF */
+        @media print {
+            body {
+                background: white !important;
+                color: black !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-area {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 auto !important;
+                width: 100% !important;
+                max-width: 58mm !important; /* Estándar directo para ticketera de 58mm o PDF colilla */
+                background: white !important;
+            }
+            .thermal-ticket::before,
+            .thermal-ticket::after {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen">
+
+    <div class="min-h-screen flex flex-col">
+        <header class="no-print bg-slate-950 border-b border-slate-800 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-amber-500 p-2.5 rounded-xl text-slate-950 font-black shadow-lg shadow-amber-500/20">
+                    <i class="fa-solid fa-gas-pump text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-wide text-white">Factura Térmica - EDS San Gregorio</h1>
+                    <p class="text-xs text-slate-400">Emulador de Colilla POS & Generador PDF (Estilo Negrita Monoespaciado)</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 w-full sm:w-auto">
+                <button onclick="copiarTextoPlano()" class="flex-1 sm:flex-none px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-sm font-medium transition duration-200 flex items-center justify-center gap-2 border border-slate-700">
+                    <i class="fa-regular fa-copy"></i> Copiar Texto
+                </button>
+                <button onclick="window.print()" class="flex-1 sm:flex-none px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl text-sm font-bold transition duration-200 shadow-md shadow-amber-500/20 flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-print"></i> Imprimir / Guardar PDF
+                </button>
+            </div>
+        </header>
+
+        <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 p-6 max-w-7xl mx-auto w-full">
+            
+            <!-- PANEL IZQUIERDO: Editor interactivo de datos (No se imprime) -->
+            <section class="no-print lg:col-span-7 bg-slate-950/70 border border-slate-800 rounded-2xl p-6 space-y-6 backdrop-blur-md">
+                
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h2 class="text-sm font-bold tracking-wider text-amber-400 uppercase flex items-center gap-2">
+                        <i class="fa-solid fa-pen-to-square"></i> Editar Información de la Colilla
+                    </h2>
+                    <span class="text-xs text-slate-500">Actualización en vivo</span>
+                </div>
+
+                <!-- Datos de la Estación -->
+                <div class="space-y-4">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Estación de Servicio</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Nombre Comercial</label>
+                            <input type="text" id="inp-estacion" value="ESTACION DE SERVICIO SAN GREGORIO SAS" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">NIT Empresa</label>
+                            <input type="text" id="inp-nit-emp" value="901838788" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-4 pt-4 border-t border-slate-800">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Detalles de Facturación</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">No. Factura</label>
+                            <input type="text" id="inp-factura" value="FEIS-182978" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">NIT Cliente / Comprador</label>
+                            <input type="text" id="inp-nit-cli" value="1017174056" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Fecha y Hora</label>
+                            <input type="text" id="inp-fecha" value="2026-07-03 06:29:00 hrs" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Turno y Vendedor</label>
+                            <input type="text" id="inp-turno" value="Turno 1 yeimi Vanesa chica" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Forma de Pago</label>
+                            <input type="text" id="inp-pago" value="Efectivo" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-4 pt-4 border-t border-slate-800">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Surtidor y Combustible</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Código</label>
+                            <input type="text" id="inp-codigo" value="2" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Artículo</label>
+                            <input type="text" id="inp-articulo" value="corriente" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Cantidad (Gal/L)</label>
+                            <input type="text" id="inp-cantidad" value="0,900" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Total ($)</label>
+                            <input type="text" id="inp-total" value="30.000" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Datos Resolución DIAN y Software -->
+                <div class="space-y-4 pt-4 border-t border-slate-800">
+                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider">Resolución DIAN y Software</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Resolución No.</label>
+                            <input type="text" id="inp-dian" value="1876408156-9072" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Expiración</label>
+                            <input type="text" id="inp-expiracion" value="2026/10/16" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Software</label>
+                            <input type="text" id="inp-software" value="zencillo software" oninput="actualizarTicket()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        </div>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- PANEL DERECHO: Previsualización de la Colilla Térmica -->
+            <section class="lg:col-span-5 flex flex-col items-center">
+                
+                <div class="no-print w-full flex justify-between items-center mb-4 px-2">
+                    <span class="text-xs text-slate-400 font-medium flex items-center gap-2">
+                        <span class="h-2.5 w-2.5 rounded-full bg-amber-400 inline-block animate-pulse"></span>
+                        Previsualización Térmica Negrita (58mm)
+                    </span>
+                    <span class="text-xs text-slate-500">100% Escala Impresión</span>
+                </div>
+
+                <!-- Papel Térmico Renderizado -->
+                <div class="print-area thermal-ticket w-full max-w-[310px] my-4 p-5 font-thermal select-text">
+                    
+                    <!-- ENCABEZADO -->
+                    <div class="text-center space-y-0.5">
+                        <span class="block font-bold text-[13px] uppercase tracking-tight" id="lbl-estacion">ESTACION DE SERVICIO</span>
+                        <span class="block font-bold text-[13px] uppercase tracking-tight" id="lbl-estacion-sub">SAN GREGORIO SAS</span>
+                        <div class="h-1"></div>
+                        <span class="block">Nit <span id="lbl-nit-emp">901838788</span></span>
+                        <span class="block uppercase">Factura electrónica de venta</span>
+                    </div>
+
+                    <!-- DIVISOR INTERMITENTE -->
+                    <div class="text-center my-2.5 text-black font-bold select-none">- - - - - - - - - - - - - - - - - - - -</div>
+
+                    <!-- DATOS CLIENTE Y FACTURA -->
+                    <div class="space-y-1">
+                        <div>Cliente al comprador</div>
+                        <div>Nit: <span id="lbl-nit-cli" class="font-bold">1017174056</span></div>
+                        <div class="pt-0.5">Fecha: <span id="lbl-fecha">2026-07-03 06:29:00 hrs</span></div>
+                        <div>Factura: <span id="lbl-factura" class="font-bold">FEIS-182978</span></div>
+                        <div>Forma de pago: <span id="lbl-pago">Efectivo</span></div>
+                        <div id="lbl-turno" class="capitalize">Turno 1 yeimi Vanesa chica</div>
+                    </div>
+
+                    <!-- DIVISOR INTERMITENTE -->
+                    <div class="text-center my-2.5 text-black font-bold select-none">- - - - - - - - - - - - - - - - - - - -</div>
+
+                    <!-- DETALLE PRODUCTO -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between">
+                            <span>Codigo:</span>
+                            <span id="lbl-codigo">2</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Articulo:</span>
+                            <span id="lbl-articulo" class="uppercase">corriente</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Presentación:</span>
+                            <span>predeterminada</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Cantidad:</span>
+                            <span id="lbl-cantidad">0,900</span>
+                        </div>
+                    </div>
+
+                    <!-- DIVISOR INTERMITENTE -->
+                    <div class="text-center my-2.5 text-black font-bold select-none">- - - - - - - - - - - - - - - - - - - -</div>
+
+                    <!-- TOTALES -->
+                    <div class="space-y-1">
+                        <div class="flex justify-between font-bold text-[12.5px]">
+                            <span>Total:</span>
+                            <span>$<span id="lbl-total">30.000</span></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Subtotal:</span>
+                            <span>$<span id="lbl-subtotal">30.000</span></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Iva (0%):</span>
+                            <span>$0</span>
+                        </div>
+                    </div>
+
+                    <!-- DIVISOR INTERMITENTE -->
+                    <div class="text-center my-2.5 text-black font-bold select-none">- - - - - - - - - - - - - - - - - - - -</div>
+
+                    <!-- RESOLUCION Y PIE DE PAGINA -->
+                    <div class="text-center space-y-1 text-[10.5px]">
+                        <div>Resolución DIAN</div>
+                        <div id="lbl-dian" class="font-bold">1876408156-9072</div>
+                        <div>Expiración <span id="lbl-expiracion">2026/10/16</span></div>
+                        <div class="pt-2 italic text-[10px]">Impreso by <span id="lbl-software">zencillo software</span></div>
+                    </div>
+
+                    <div class="h-3"></div>
+
+                    <div class="text-center font-bold uppercase text-[12px] tracking-wide">
+                        GRACIAS POR SU COMPRA
+                    </div>
+
+                    <div class="h-1"></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Notificación Toast flotante -->
+    <div id="toast" class="no-print fixed bottom-6 right-6 bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 translate-y-20 opacity-0 transition-all duration-300 pointer-events-none z-50">
+        <div class="p-1 bg-amber-400 rounded-lg text-slate-950 font-bold">
+            <i class="fa-solid fa-check text-sm"></i>
+        </div>
+        <div class="text-xs">
+            <p class="font-semibold text-white" id="toast-title">Copiado con éxito</p>
+            <p class="text-slate-400 mt-0.5" id="toast-desc">La información fue enviada al portapapeles.</p>
+        </div>
+    </div>
+
+    <script>
+        // Sincroniza los valores del formulario con la previsualización del ticket en tiempo real
+        function actualizarTicket() {
+            // Nombre de la estación
+            const nomEstacion = document.getElementById('inp-estacion').value;
+            if (nomEstacion.includes('SAS')) {
+                const partes = nomEstacion.split('SAN GREGORIO');
+                document.getElementById('lbl-estacion').innerText = partes[0] ? partes[0].trim() : 'ESTACION DE SERVICIO';
+                document.getElementById('lbl-estacion-sub').innerText = 'SAN GREGORIO ' + (partes[1] ? partes[1].trim() : 'SAS');
+            } else {
+                document.getElementById('lbl-estacion').innerText = nomEstacion;
+                document.getElementById('lbl-estacion-sub').innerText = '';
+            }
+
+            document.getElementById('lbl-nit-emp').innerText = document.getElementById('inp-nit-emp').value;
+            document.getElementById('lbl-factura').innerText = document.getElementById('inp-factura').value;
+            document.getElementById('lbl-nit-cli').innerText = document.getElementById('inp-nit-cli').value;
+            document.getElementById('lbl-fecha').innerText = document.getElementById('inp-fecha').value;
+            document.getElementById('lbl-turno').innerText = document.getElementById('inp-turno').value;
+            document.getElementById('lbl-pago').innerText = document.getElementById('inp-pago').value;
+
+            document.getElementById('lbl-codigo').innerText = document.getElementById('inp-codigo').value;
+            document.getElementById('lbl-articulo').innerText = document.getElementById('inp-articulo').value;
+            document.getElementById('lbl-cantidad').innerText = document.getElementById('inp-cantidad').value;
+            
+            const valorTotal = document.getElementById('inp-total').value;
+            document.getElementById('lbl-total').innerText = valorTotal;
+            document.getElementById('lbl-subtotal').innerText = valorTotal;
+
+            document.getElementById('lbl-dian').innerText = document.getElementById('inp-dian').value;
+            document.getElementById('lbl-expiracion').innerText = document.getElementById('inp-expiracion').value;
+            document.getElementById('lbl-software').innerText = document.getElementById('inp-software').value;
+        }
+
+        // Genera y copia el formato de texto plano con líneas punteadas para impresoras ESC/POS
+        function copiarTextoPlano() {
+            const sep = "- - - - - - - - - - - - - - - - - - - -";
+            let txt = `${document.getElementById('inp-estacion').value.toUpperCase()}\n`;
+            txt += `Nit ${document.getElementById('inp-nit-emp').value}\n`;
+            txt += `Factura electrónica de venta\n`;
+            txt += `${sep}\n`;
+            txt += `Cliente al comprador\n`;
+            txt += `Nit: ${document.getElementById('inp-nit-cli').value}\n`;
+            txt += `Fecha ${document.getElementById('inp-fecha').value}\n`;
+            txt += `Factura: ${document.getElementById('inp-factura').value}\n`;
+            txt += `Forma de pago: ${document.getElementById('inp-pago').value}\n`;
+            txt += `${document.getElementById('inp-turno').value}\n`;
+            txt += `${sep}\n`;
+            txt += `Codigo:${document.getElementById('inp-codigo').value}\n`;
+            txt += `Articulo: ${document.getElementById('inp-articulo').value}\n`;
+            txt += `Presentación: predeterminada\n`;
+            txt += `Cantidad:${document.getElementById('inp-cantidad').value}\n`;
+            txt += `${sep}\n`;
+            txt += `Total:${document.getElementById('inp-total').value}\n`;
+            txt += `Subtotal:${document.getElementById('inp-total').value}\n`;
+            txt += `Iva (0%)\n`;
+            txt += `${sep}\n`;
+            txt += `Resolución DIAN\n`;
+            txt += `${document.getElementById('inp-dian').value}\n`;
+            txt += `Expiracion ${document.getElementById('inp-expiracion').value}\n`;
+            txt += `Impreso by ${document.getElementById('inp-software').value}\n\n`;
+            txt += `GRACIAS POR SU COMPRA`;
+
+            const el = document.createElement('textarea');
+            el.value = txt;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+
+            showToast("Texto copiado", "Se guardó la colilla en formato plano para impresoras térmicas.");
+        }
+
+        function showToast(title, desc) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-title').innerText = title;
+            document.getElementById('toast-desc').innerText = desc;
+
+            toast.classList.remove('translate-y-20', 'opacity-0', 'pointer-events-none');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // Ejecutar inicialización
+        window.onload = function() {
+            actualizarTicket();
+        };
+    </script>
+</body>
+</html>
